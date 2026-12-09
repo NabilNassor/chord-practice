@@ -138,9 +138,13 @@ input[type=range]{flex:1 1 200px;accent-color:var(--pick);height:44px}
   <p class="hint" id="changeHint"></p>
  </div>
 
+ <div class="sect"><span class="lab">Sound on each beat</span>
+  <div class="seg" id="soundSeg"><button data-sound="click">Click</button><button data-sound="chord">Chord strum</button><button data-sound="off">Off</button></div>
+  <p class="hint" id="soundHint"></p>
+ </div>
+
  <div class="sect"><span class="lab">Options</span>
   <div class="toggles">
-   <button class="chip" data-opt="click" aria-pressed="true">Metronome click<small>Accent on each change</small></button>
    <button class="chip" data-opt="diagram" aria-pressed="true">Chord diagrams<small>3 places to play it</small></button>
    <button class="chip" data-opt="next" aria-pressed="true">Show next chord<small>Look ahead to prepare</small></button>
    <button class="chip" data-opt="countin" aria-pressed="true">Count-in<small>One round of clicks first</small></button>
@@ -228,8 +232,9 @@ function isBarre(f){const v=f.filter(x=>x!==n&&x>0);if(!v.length||f.includes(0))
  return at.length>1&&f.slice(at[0],at[at.length-1]+1).every(x=>x!==n&&x>=mn)}
 const BEATS=[1,2,4,8];
 const KEY='chordPractice.v1';
-const S={hl:0,bpm:60,types:['maj','min'],beats:4,click:true,diagram:true,next:true,countin:true};
+const S={hl:0,bpm:60,types:['maj','min'],beats:4,sound:'click',diagram:true,next:true,countin:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if('click' in S){if(S.click===false)S.sound='off';delete S.click}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const clampBpm=v=>Math.max(30,Math.min(200,Math.round(v)));
@@ -278,6 +283,8 @@ function renderSetup(){
  $('bpm').value=S.bpm;$('bpmOut').textContent=S.bpm;
  $('types').innerHTML=TYPES.map(t=>`<button class="chip" data-type="${t.id}" aria-pressed="${S.types.includes(t.id)}">${t.name}<small>${t.d}</small></button>`).join('');
  $('beatsSeg').innerHTML=BEATS.map(b=>`<button data-beats="${b}" aria-pressed="${S.beats===b}">${b}</button>`).join('');
+ document.querySelectorAll('[data-sound]').forEach(b=>b.setAttribute('aria-pressed',S.sound===b.dataset.sound));
+ $('soundHint').textContent={click:'A click on every beat, accented when the chord changes.',chord:'Strums the chord on every beat, using the highlighted diagram. The count-in still clicks.',off:'Silent. Follow the beat dots.'}[S.sound]||'';
  document.querySelectorAll('[data-opt]').forEach(b=>b.setAttribute('aria-pressed',!!S[b.dataset.opt]));
  const n=poolOf().length;
  $('poolHint').textContent=n?`${n} chords in the mix.`:'Pick at least one chord type.';
@@ -288,7 +295,8 @@ function renderSetup(){
 $('bpm').oninput=e=>{S.bpm=+e.target.value;save();renderSetup()};
 document.querySelectorAll('[data-bpm]').forEach(b=>b.onclick=()=>{S.bpm=clampBpm(S.bpm+ +b.dataset.bpm);save();renderSetup()});
 $('setup').addEventListener('click',e=>{
- const t=e.target.closest('[data-type]'),b=e.target.closest('[data-beats]'),o=e.target.closest('[data-opt]');
+ const t=e.target.closest('[data-type]'),b=e.target.closest('[data-beats]'),o=e.target.closest('[data-opt]'),so=e.target.closest('[data-sound]');
+ if(so){S.sound=so.dataset.sound;save();renderSetup();return}
  if(t){const id=t.dataset.type;S.types=S.types.includes(id)?S.types.filter(x=>x!==id):[...S.types,id]}
  else if(b)S.beats=+b.dataset.beats;
  else if(o)S[o.dataset.opt]=!S[o.dataset.opt];
@@ -304,7 +312,7 @@ function unlockAudio(){
   const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);
   if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){ac=null}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&!paused&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
-function tick(t,accent){if(!ac||!S.click||ac.state!=='running')return;const at=ac.currentTime+Math.max(0,t-now()),o=ac.createOscillator(),g=ac.createGain();
+function tick(t,accent){if(!ac||S.sound==='off'||ac.state!=='running')return;const at=ac.currentTime+Math.max(0,t-now()),o=ac.createOscillator(),g=ac.createGain();
  o.frequency.value=accent?1500:1000;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(accent?.6:.35,at+.002);g.gain.exponentialRampToValueAtTime(0.0001,at+.06);
  o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.08)}
 const now=()=>performance.now()/1000;
@@ -318,11 +326,31 @@ function pick(prev){
   if(prev&&bag.length>1&&bag[bag.length-1].n===prev.n)[bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]]}
  return bag.pop()}
 function fillQueue(){while(queue.length<2)queue.push(pick(queue[queue.length-1]||shown))}
+/* plucked-string synth (Karplus-Strong), buffers cached per pitch */
+const pluckCache={},OPENM=[40,45,50,55,59,64];
+function pluckBuf(m){if(pluckCache[m])return pluckCache[m];
+ const sr=ac.sampleRate,len=Math.floor(sr*1.6),f=440*2**((m-69)/12),N=Math.max(2,Math.round(sr/f)),d=new Float32Array(len);
+ let last=0;for(let i=0;i<N;i++){const r=Math.random()*2-1;last=last*.5+r*.5;d[i]=last}
+ const k=m<50?.4995:.4985;for(let i=N;i<len;i++)d[i]=k*(d[i-N]+d[i-N-1>=0?i-N-1:0]);
+ const fade=Math.floor(sr*.3);for(let i=0;i<fade;i++)d[len-1-i]*=i/fade;
+ const b=ac.createBuffer(1,len,sr);b.copyToChannel(d,0);return pluckCache[m]=b}
+let strumBus=null;
+function strum(t,frets,accent){if(!ac||ac.state!=='running'||!frets)return;
+ const at=ac.currentTime+Math.max(0,t-now());
+ if(strumBus){const g=strumBus.gain;g.cancelScheduledValues(at);g.setValueAtTime(g.value,at);g.linearRampToValueAtTime(0,at+.06)}
+ const bus=ac.createGain();bus.gain.value=accent?.55:.32;bus.connect(ac.destination);strumBus=bus;
+ let k=0;frets.forEach((v,i)=>{if(v===null)return;const s=ac.createBufferSource();s.buffer=pluckBuf(OPENM[i]+v);
+  s.connect(bus);s.start(at+k*(accent?.018:.012));k++})}
+const voiceOf=c=>c&&c.v[Math.min(S.hl,c.v.length-1)];
 function schedule(){
  const spb=60/S.bpm;
  while(nextAt<now()+0.12){
   const inCount=countLeft>0,b=inCount?(S.beats-countLeft):beatIdx%S.beats;
-  tick(nextAt,b===0);
+ if(S.sound==='chord'&&!inCount){
+   /* the chord that will be on screen at this beat */
+   const pend=events.filter(x=>x.change).length,ch=b===0?queue[pend]:(pend?queue[pend-1]:(shown||queue[0]));
+   strum(nextAt,voiceOf(ch),b===0)}
+  else tick(nextAt,b===0);
   events.push({t:nextAt,beat:b,count:inCount?countLeft:0,change:!inCount&&b===0});
   if(inCount)countLeft--;else beatIdx++;
   nextAt+=spb}}
