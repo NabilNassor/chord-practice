@@ -62,6 +62,7 @@ input[type=range]{flex:1 1 200px;accent-color:var(--pick);height:44px}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{border:0;background:transparent;color:var(--mute);padding:10px 16px;min-width:52px;min-height:44px}
 .seg button[aria-pressed=true]{background:var(--pick);color:#fff;font-weight:800}
+.sect .lab{display:block;font-weight:800;margin-bottom:10px}
 .toggles{display:flex;flex-wrap:wrap;gap:10px}
 .go{margin-top:32px;width:100%;max-width:420px;min-height:56px;border:0;border-radius:14px;background:var(--pick);color:#fff;font-family:"Archivo Black";font-size:20px}
 .go:disabled{opacity:.4;cursor:not-allowed}
@@ -141,6 +142,13 @@ input[type=range]{flex:1 1 200px;accent-color:var(--pick);height:44px}
  <div class="sect"><span class="lab">Sound on each beat</span>
   <div class="seg" id="soundSeg"><button data-sound="click">Click</button><button data-sound="chord">Chord strum</button><button data-sound="off">Off</button></div>
   <p class="hint" id="soundHint"></p>
+  <div id="instBox">
+   <span class="lab" style="margin-top:18px">Instrument</span>
+   <div class="chips" id="instChips"></div>
+   <span class="lab" style="margin-top:18px">Tone</span>
+   <div class="seg" id="toneSeg"></div>
+   <p class="hint">Tap an instrument or tone to hear it.</p>
+  </div>
  </div>
 
  <div class="sect"><span class="lab">Options</span>
@@ -232,7 +240,7 @@ function isBarre(f){const v=f.filter(x=>x!==n&&x>0);if(!v.length||f.includes(0))
  return at.length>1&&f.slice(at[0],at[at.length-1]+1).every(x=>x!==n&&x>=mn)}
 const BEATS=[1,2,4,8];
 const KEY='chordPractice.v1';
-const S={hl:0,bpm:60,types:['maj','min'],beats:4,sound:'click',diagram:true,next:true,countin:true};
+const S={hl:0,bpm:60,types:['maj','min'],beats:4,sound:'click',inst:'acoustic',tone:'natural',diagram:true,next:true,countin:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if('click' in S){if(S.click===false)S.sound='off';delete S.click}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -285,6 +293,9 @@ function renderSetup(){
  $('beatsSeg').innerHTML=BEATS.map(b=>`<button data-beats="${b}" aria-pressed="${S.beats===b}">${b}</button>`).join('');
  document.querySelectorAll('[data-sound]').forEach(b=>b.setAttribute('aria-pressed',S.sound===b.dataset.sound));
  $('soundHint').textContent={click:'A click on every beat, accented when the chord changes.',chord:'Strums the chord on every beat, using the highlighted diagram. The count-in still clicks.',off:'Silent. Follow the beat dots.'}[S.sound]||'';
+ $('instBox').style.display=S.sound==='chord'?'':'none';
+ $('instChips').innerHTML=INST.map(i=>`<button class="chip" data-inst="${i.id}" aria-pressed="${S.inst===i.id}">${i.name}<small>${i.d}</small></button>`).join('');
+ $('toneSeg').innerHTML=TONES.map(t=>`<button data-tone="${t.id}" aria-pressed="${S.tone===t.id}">${t.name}</button>`).join('');
  document.querySelectorAll('[data-opt]').forEach(b=>b.setAttribute('aria-pressed',!!S[b.dataset.opt]));
  const n=poolOf().length;
  $('poolHint').textContent=n?`${n} chords in the mix.`:'Pick at least one chord type.';
@@ -296,7 +307,9 @@ $('bpm').oninput=e=>{S.bpm=+e.target.value;save();renderSetup()};
 document.querySelectorAll('[data-bpm]').forEach(b=>b.onclick=()=>{S.bpm=clampBpm(S.bpm+ +b.dataset.bpm);save();renderSetup()});
 $('setup').addEventListener('click',e=>{
  const t=e.target.closest('[data-type]'),b=e.target.closest('[data-beats]'),o=e.target.closest('[data-opt]'),so=e.target.closest('[data-sound]');
- if(so){S.sound=so.dataset.sound;save();renderSetup();return}
+ if(so){S.sound=so.dataset.sound;save();renderSetup();if(S.sound==='chord')preview();return}
+ const ins=e.target.closest('[data-inst]'),tn=e.target.closest('[data-tone]');
+ if(ins||tn){if(ins)S.inst=ins.dataset.inst;else S.tone=tn.dataset.tone;save();renderSetup();preview();return}
  if(t){const id=t.dataset.type;S.types=S.types.includes(id)?S.types.filter(x=>x!==id):[...S.types,id]}
  else if(b)S.beats=+b.dataset.beats;
  else if(o)S[o.dataset.opt]=!S[o.dataset.opt];
@@ -326,21 +339,52 @@ function pick(prev){
   if(prev&&bag.length>1&&bag[bag.length-1].n===prev.n)[bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]]}
  return bag.pop()}
 function fillQueue(){while(queue.length<2)queue.push(pick(queue[queue.length-1]||shown))}
-/* plucked-string synth (Karplus-Strong), buffers cached per pitch */
+/* strum instruments: plucked strings use Karplus-Strong; keys and pad are additive. Buffers cached per instrument and pitch. */
+const INST=[
+ {id:'acoustic',name:'Acoustic',d:'Steel strings'},
+ {id:'nylon',name:'Nylon',d:'Soft classical'},
+ {id:'electric',name:'Clean electric',d:'Long sustain'},
+ {id:'drive',name:'Overdrive',d:'Crunchy electric'},
+ {id:'keys',name:'Electric piano',d:'Bell-like keys'},
+ {id:'pad',name:'Synth pad',d:'Smooth and warm'}];
+const TONES=[{id:'warm',name:'Warm',hz:1600},{id:'natural',name:'Natural',hz:5000},{id:'bright',name:'Bright',hz:16000}];
 const pluckCache={},OPENM=[40,45,50,55,59,64];
-function pluckBuf(m){if(pluckCache[m])return pluckCache[m];
- const sr=ac.sampleRate,len=Math.floor(sr*1.6),f=440*2**((m-69)/12),N=Math.max(2,Math.round(sr/f)),d=new Float32Array(len);
- let last=0;for(let i=0;i<N;i++){const r=Math.random()*2-1;last=last*.5+r*.5;d[i]=last}
- const k=m<50?.4995:.4985;for(let i=N;i<len;i++)d[i]=k*(d[i-N]+d[i-N-1>=0?i-N-1:0]);
+function pluckBuf(m,inst){const key=inst+m;if(pluckCache[key])return pluckCache[key];
+ const sr=ac.sampleRate,f=440*2**((m-69)/12);let len,d;
+ if(inst==='keys'||inst==='pad'){
+  len=Math.floor(sr*(inst==='pad'?2.4:1.8));d=new Float32Array(len);
+  const H=inst==='pad'?10:6,att=inst==='pad'?.12:.004;
+  for(let h=1;h<=H;h++){if(f*h>sr/2.2)break;
+   const amp=inst==='pad'?(.6/h)*(h%2?1:.7):(h===1?1:h===2?.45:h===3?.1:.18/h),dec=inst==='pad'?.35+h*.08:1.4+h*1.2,w=2*Math.PI*f*h/sr*(inst==='pad'&&h===1?1.003:1);
+   for(let i=0;i<len;i++){const t=i/sr;d[i]+=amp*Math.sin(w*i)*Math.exp(-t*dec)*Math.min(1,t/att)}}
+  for(let i=0;i<len;i++)d[i]*=.45}
+ else{
+  len=Math.floor(sr*(inst==='electric'||inst==='drive'?2.2:inst==='nylon'?1.4:1.6));d=new Float32Array(len);
+  const N=Math.max(2,Math.round(sr/f)),sm=inst==='nylon'?.82:inst==='acoustic'?.5:.65;
+  let last=0;for(let i=0;i<N;i++){const r=Math.random()*2-1;last=last*sm+r*(1-sm);d[i]=last*(inst==="nylon"?1.5:1)}
+  const k=inst==='nylon'?.4975:inst==='electric'||inst==='drive'?.4997:(m<50?.4995:.4985);
+  for(let i=N;i<len;i++)d[i]=k*(d[i-N]+d[i-N-1>=0?i-N-1:0])}
  const fade=Math.floor(sr*.3);for(let i=0;i<fade;i++)d[len-1-i]*=i/fade;
- const b=ac.createBuffer(1,len,sr);b.copyToChannel(d,0);return pluckCache[m]=b}
-let strumBus=null;
+ const b=ac.createBuffer(1,len,sr);b.copyToChannel(d,0);return pluckCache[key]=b}
+let strumBus=null,driveCurve=null;
 function strum(t,frets,accent){if(!ac||ac.state!=='running'||!frets)return;
- const at=ac.currentTime+Math.max(0,t-now());
+ const at=ac.currentTime+Math.max(0,t-now()),inst=S.inst,tone=TONES.find(x=>x.id===S.tone)||TONES[1];
  if(strumBus){const g=strumBus.gain;g.cancelScheduledValues(at);g.setValueAtTime(g.value,at);g.linearRampToValueAtTime(0,at+.06)}
- const bus=ac.createGain();bus.gain.value=accent?.55:.32;bus.connect(ac.destination);strumBus=bus;
- let k=0;frets.forEach((v,i)=>{if(v===null)return;const s=ac.createBufferSource();s.buffer=pluckBuf(OPENM[i]+v);
-  s.connect(bus);s.start(at+k*(accent?.018:.012));k++})}
+ const bus=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=tone.hz;lp.Q.value=.5;
+ bus.gain.value=(accent?.55:.32)*(inst==='drive'?.5:inst==='pad'?.8:1);
+ let out=lp;
+ if(inst==='drive'){
+  if(!driveCurve){driveCurve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;driveCurve[i]=Math.tanh(x*6)}}
+  const sh=ac.createWaveShaper(),pre=ac.createGain();pre.gain.value=2.5;sh.curve=driveCurve;sh.oversample='2x';
+  lp.connect(pre).connect(sh);out=ac.createBiquadFilter();out.type='lowpass';out.frequency.value=Math.min(tone.hz,5500);sh.connect(out)}
+ bus.connect(lp);out.connect(ac.destination);strumBus=bus;
+ const gap=inst==='keys'?.004:inst==='pad'?.008:accent?.018:.012;
+ let k=0;frets.forEach((v,i)=>{if(v===null)return;const s=ac.createBufferSource();s.buffer=pluckBuf(OPENM[i]+v,inst);
+  s.connect(bus);s.start(at+k*gap);k++})}
+/* preview: an open G chord with the chosen sound */
+let prevTimer=0;
+function preview(){unlockAudio();strum(now()+.06,[3,2,0,0,0,3],true);
+ clearTimeout(prevTimer);prevTimer=setTimeout(()=>{if(!running)try{keep&&keep.pause()}catch(e){}},3000)}
 const voiceOf=c=>c&&c.v[Math.min(S.hl,c.v.length-1)];
 function schedule(){
  const spb=60/S.bpm;
