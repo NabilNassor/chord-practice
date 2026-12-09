@@ -383,7 +383,7 @@ function strum(t,frets,accent){if(!ac||ac.state!=='running'||!frets)return;
   s.connect(bus);s.start(at+k*gap);k++})}
 /* preview: an open G chord with the chosen sound */
 let prevTimer=0;
-function preview(){unlockAudio();strum(now()+.06,[3,2,0,0,0,3],true);
+function preview(){unlockAudio();const go=()=>strum(now()+.06,[3,2,0,0,0,3],true);if(ac&&ac.state!=='running')ac.resume().then(go).catch(()=>{});else go();
  clearTimeout(prevTimer);prevTimer=setTimeout(()=>{if(!running)try{keep&&keep.pause()}catch(e){}},3000)}
 const voiceOf=c=>c&&c.v[Math.min(S.hl,c.v.length-1)];
 function schedule(){
