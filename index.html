@@ -365,10 +365,17 @@ $('charts').addEventListener('click',e=>{const b=e.target.closest('[data-hl]');i
 $('stop').onclick=()=>{stopPlay();renderSetup();show('setup')};
 $('pause').onclick=togglePause;
 $('slower').onclick=()=>nudge(-5);$('faster').onclick=()=>nudge(5);
-document.addEventListener('keydown',e=>{if(!running)return;
+/* keyboard: + or right arrow speeds up, - or left arrow slows down (also on the settings screen) */
+const UP=['+','=','ArrowRight','ArrowUp'],DOWN=['-','_','ArrowLeft','ArrowDown'];
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const d=UP.includes(e.key)?5:DOWN.includes(e.key)?-5:0;
+ if(!running){
+  if(d&&$('setup').classList.contains('on')&&e.target!==$('bpm')){e.preventDefault();S.bpm=clampBpm(S.bpm+d);save();renderSetup()}
+  return}
  if(e.code==='Space'){e.preventDefault();togglePause()}
  else if(e.key==='Escape')$('stop').click();
- else if(e.key==='ArrowUp')nudge(5);else if(e.key==='ArrowDown')nudge(-5)});
+ else if(d){e.preventDefault();nudge(d)}});
 
 renderSetup();route();
 try{if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;
