@@ -51,15 +51,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pick);outline-o
 .step{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px}
 input[type=range]{flex:1 1 200px;accent-color:var(--pick);height:44px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:44px;text-align:left}
-.chip small{display:block;color:var(--mute);font-size:13px}
-.chip[aria-pressed=false]{color:var(--mute)}
-.chip[aria-pressed=true]{background:var(--pick);color:#fff;border-color:var(--pick);font-weight:800}
-.chip[aria-pressed=true] small{color:#ffe3dc;font-weight:400}
-.chip[aria-pressed=true]::before{content:"\2713  "}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.seg button{border:0;background:var(--card);padding:10px 16px;min-width:52px;min-height:44px}
-.seg button[aria-pressed=false]{color:var(--mute)}
+.chip{position:relative;border:1.5px dashed var(--line);background:transparent;color:var(--mute);border-radius:12px;padding:10px 14px 10px 40px;min-height:44px;text-align:left}
+.chip::before{content:"";position:absolute;left:13px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:5px;border:2px solid var(--line)}
+.chip small{display:block;color:var(--mute);font-size:13px;opacity:.8}
+.chip[aria-pressed=true]{border:1.5px solid var(--pick);background:var(--pick);color:#fff}
+.chip[aria-pressed=true]::before{border-color:#fff;background:#fff;-webkit-mask:none}
+.chip[aria-pressed=true]::after{content:"";position:absolute;left:19px;top:50%;width:5px;height:10px;margin-top:-7px;border:solid var(--pick);border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.chip[aria-pressed=true] small{color:#ffe3df;opacity:1}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--mute);padding:10px 16px;min-width:52px;min-height:44px}
 .seg button[aria-pressed=true]{background:var(--pick);color:#fff;font-weight:800}
 .toggles{display:flex;flex-wrap:wrap;gap:10px}
 .go{margin-top:32px;width:100%;max-width:420px;min-height:56px;border:0;border-radius:14px;background:var(--pick);color:#fff;font-family:"Archivo Black";font-size:20px}
@@ -284,11 +284,19 @@ $('setup').addEventListener('click',e=>{
  else return;save();renderSetup()});
 
 /* audio */
-let ac=null;
-function tick(at,accent){if(!ac||!S.click)return;const o=ac.createOscillator(),g=ac.createGain();
+let ac=null,keep=null;
+/* iPhone: play as media so the silent switch doesn't mute the click, and unlock audio inside the tap */
+function unlockAudio(){
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ try{if(!keep){keep=new Audio('data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');keep.loop=true;keep.setAttribute('playsinline','');keep.volume=0.01}keep.play().catch(()=>{})}catch(e){}
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);
+  if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){ac=null}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&!paused&&ac&&ac.state!=='running')ac.resume().catch(()=>{})});
+function tick(t,accent){if(!ac||!S.click||ac.state!=='running')return;const at=ac.currentTime+Math.max(0,t-now()),o=ac.createOscillator(),g=ac.createGain();
  o.frequency.value=accent?1500:1000;g.gain.setValueAtTime(0.0001,at);g.gain.exponentialRampToValueAtTime(accent?.6:.35,at+.002);g.gain.exponentialRampToValueAtTime(0.0001,at+.06);
  o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.08)}
-const now=()=>ac?ac.currentTime:performance.now()/1000;
+const now=()=>performance.now()/1000;
 
 /* practice engine */
 let running=false,paused=false,timer=0,raf=0,beatIdx=0,nextAt=0,queue=[],shown=null,changes=0,countLeft=0,events=[],wake=null;
@@ -324,7 +332,7 @@ function draw(pop){
  if(S.next){const nx=shown?queue[0]:queue[1];$('next').append('Next',Object.assign(document.createElement('b'),{textContent:nx.n}))}
  $('bpmLive').textContent=S.bpm+' BPM'}
 function startPlay(){
- try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){ac=null}
+ unlockAudio();
  running=true;paused=false;beatIdx=0;changes=0;events=[];queue=[];shown=null;bag=[];fillQueue();
  countLeft=S.countin?S.beats:0;
  $('beats').innerHTML='<i></i>'.repeat(S.beats);
@@ -332,10 +340,10 @@ function startPlay(){
  nextAt=now()+0.25;schedule();timer=setInterval(schedule,25);raf=requestAnimationFrame(frame);
  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}}
 function halt(){clearInterval(timer);cancelAnimationFrame(raf);events=[]}
-function stopPlay(){running=false;halt();try{wake&&wake.release()}catch(e){}wake=null}
+function stopPlay(){running=false;halt();try{keep&&keep.pause()}catch(e){}try{wake&&wake.release()}catch(e){}wake=null}
 function togglePause(){if(!running)return;
  if(!paused){paused=true;halt();$('pause').textContent='Resume';$('state').textContent='Paused'}
- else{paused=false;$('pause').textContent='Pause';$('state').textContent='';
+ else{unlockAudio();paused=false;$('pause').textContent='Pause';$('state').textContent='';
   beatIdx=0;countLeft=0;if(shown){queue.unshift(shown);shown=null}
   nextAt=now()+0.25;schedule();timer=setInterval(schedule,25);raf=requestAnimationFrame(frame)}}
 function nudge(d){S.bpm=clampBpm(S.bpm+d);save();$('bpmLive').textContent=S.bpm+' BPM'}
@@ -349,7 +357,9 @@ document.addEventListener('keydown',e=>{if(!running)return;
  else if(e.key==='ArrowUp')nudge(5);else if(e.key==='ArrowDown')nudge(-5)});
 
 renderSetup();route();
-if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}
+try{if('serviceWorker' in navigator&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done&&!running){done=true;location.reload()}});
+ navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}}catch(e){}
 }
 </script>
 </body>
