@@ -115,6 +115,27 @@ input[type=range]{flex:1 1 200px;accent-color:var(--pick);height:44px}
 .ctrl .tempo{display:flex;align-items:center;gap:8px}
 .ctrl .tempo span{min-width:6ch;font-weight:800}
 .ctrl .tempo button{padding:0;width:52px}
+/* chords in a key */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.kc{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px;min-height:44px}
+.kc:hover{border-color:var(--pick)}.kc[aria-pressed=true]{border-color:var(--pick);box-shadow:0 0 0 1.5px var(--pick)}
+.kc .rn{font-family:"Archivo Black";font-size:24px;line-height:1}.kc .cn{font-weight:800;font-size:17px}.kc .role{color:var(--mute);font-size:12.5px;line-height:1.3}
+.tones{display:flex;flex-wrap:wrap;gap:4px}
+.tn{display:inline-flex;align-items:baseline;gap:3px;border-radius:7px;padding:2px 6px;font-weight:800;font-size:14px;font-style:normal}
+.tn small{font-size:10.5px;opacity:.85}
+.tn.R{background:#e5483a;color:#fff}.tn.T3{background:#c9a36a;color:#24150f}.tn.T5{background:#5b93b5;color:#fff}.tn.T7{background:#8e6bb8;color:#fff}
+.trows{display:grid;grid-template-columns:auto auto 1fr;gap:6px 12px;align-items:center;text-align:left;max-width:360px;margin:14px auto 0}
+.trows .tn{justify-content:center;min-width:34px}.trows b{font-size:20px;color:var(--ivory)}.trows span{color:#cdb9a8}
+.deck .charts{margin-top:16px}.deck .charts .dia{cursor:default}
+.plist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.pc{display:block;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;min-height:44px}
+.pc:hover{border-color:var(--pick)}.pc[aria-pressed=true]{border-color:var(--pick);box-shadow:0 0 0 1.5px var(--pick)}
+.pc b{display:block;font-size:17px}.pc .rns,.pc .chs{display:block}.pc .rns{font-family:"Archivo Black";font-size:15px;margin:4px 0 2px;letter-spacing:.01em}.pc .chs{font-weight:700;color:var(--mute);font-size:14px}.pc .why{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.deck .chips .chip{border-color:#5a4036;color:#cdb9a8}.deck .chips .chip small{color:#a89384}
+.deck .chips .chip[aria-pressed=true]{border-color:var(--pick);color:#fff}
+.deck .lab{color:var(--ivory);font-weight:800;display:block;margin:18px 0 8px;text-align:left}
+.deck .bpm{justify-content:center}.deck .bpm small{color:#cdb9a8}
+.prog.rnrow span{background:transparent;border:1px solid #5a4036}.prog.rnrow span.on{background:var(--pick);border-color:var(--pick)}
 @media(max-width:600px){.mode .ic{width:52px;height:52px}.bpm output{font-size:38px}}
 </style>
 </head>
@@ -140,6 +161,10 @@ input[type=range]{flex:1 1 200px;accent-color:var(--pick);height:44px}
    <button class="mode" id="openFind">
     <span class="ic" style="background:#7a5a8c"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="15" cy="15" r="10" stroke="#fff" stroke-width="3" fill="none"/><path d="M22 22l10 10" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><path d="M12 19v-9l7-2v9" stroke="#fff" stroke-width="2" fill="none"/></svg></span>
     <span><b>Find the Key</b><span>Hear a track and name its key.</span></span>
+   </button>
+   <button class="mode" id="openKc">
+    <span class="ic" style="background:#3d8a5c"><svg width="36" height="38" viewBox="0 0 36 38" aria-hidden="true"><g stroke="#fff" stroke-width="1.6" opacity=".6"><path d="M2 8h32M2 16h32M2 24h32M2 32h32"/></g><g fill="#fff"><ellipse cx="18" cy="28" rx="6" ry="4.4"/><ellipse cx="18" cy="20" rx="6" ry="4.4"/><ellipse cx="18" cy="12" rx="6" ry="4.4"/></g></svg></span>
+    <span><b>Chords in a Key</b><span>Every chord in a key, its root, 3rd and 5th, and the progressions that use them.</span></span>
    </button>
   </div>
  <p class="credits">Instrument recordings: Salamander Grand Piano by Alexander Holm; guitars, bass, organ, electric and upright piano, and pad from the FluidR3 GM SoundFont by Frank Wen, via midi-js-soundfonts by Benjamin Gleitzman; all used under <a href="https://creativecommons.org/licenses/by/3.0/">Creative Commons Attribution 3.0</a>. Drums and percussion from Virtuosity Drums by Versilian Studios (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>). Shortened and converted for the app.</p>
@@ -232,6 +257,38 @@ input[type=range]{flex:1 1 200px;accent-color:var(--pick);height:44px}
  </div>
 </div></section>
 
+<section class="view band" id="keychords"><div class="wrap">
+ <div class="top"><button class="back" data-go="home">← Home</button></div>
+ <h1>Chords in a Key</h1>
+ <p class="hint" style="font-size:16px">Pick a key to see the chords built from its scale. Each chord is labelled with its root, 3rd and 5th (and 7th). Tap a chord to hear it and see where to play it.</p>
+ <div class="sect"><span class="lab">Key</span><div class="keys" id="kcRoots"></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:10px">
+   <div class="seg" id="kcMode"><button data-kmode="major">Major</button><button data-kmode="minor">Minor</button></div>
+   <div class="seg" id="kcSev"><button data-ksev="0">Triads</button><button data-ksev="1">7th chords</button></div></div>
+  <p class="hint" id="kcScale" style="font-size:15px"></p></div>
+ <div class="sect"><span class="lab" id="kcTitle">Chords</span><div class="kgrid" id="kcGrid"></div>
+  <p class="hint" id="kcNote"></p></div>
+ <div class="deck" id="kcDetail"></div>
+ <div class="sect"><span class="lab">Common progressions</span>
+  <p class="hint" style="margin:-4px 0 12px">Tap one to load it into the player below.</p>
+  <div class="plist" id="kcProgs"></div></div>
+ <div class="deck" id="kcPlayer">
+  <div class="state" id="kcPName"></div>
+  <div class="prog rnrow" id="kcPRn" style="margin-top:8px"></div>
+  <div class="big name" id="kcPChord" style="font-size:clamp(56px,12vw,96px);margin-top:10px">–</div>
+  <div class="tones" id="kcPTones" style="justify-content:center;margin-top:6px"></div>
+  <div class="beats" id="kcBeats" style="justify-content:center;margin:12px 0 0"></div>
+  <button class="go" id="kcPlay" style="margin-top:16px">Play progression</button>
+  <span class="lab">Play along with</span>
+  <div class="seg dark" id="kcHow"><button data-khow="strum">Chord strum</button><button data-khow="band">Backing band</button></div>
+  <div id="kcInstBox"><span class="lab">Instrument</span><div class="chips" id="kcInst"></div></div>
+  <div id="kcStyleBox"><span class="lab">Band style</span><div class="chips" id="kcStyles"></div></div>
+  <span class="lab">Speed</span>
+  <div class="bpm"><output id="kcBpmOut">80</output><small>BPM</small><input type="range" id="kcBpm" min="40" max="180" step="1" value="80"></div>
+  <p class="scale" id="kcPHint"></p>
+ </div>
+</div></section>
+
 <section class="view band" id="play"><div class="wrap">
  <div class="bar"><button class="back" id="stop">← Settings</button><span id="count">0 changes</span></div>
  <div class="stage">
@@ -281,7 +338,9 @@ const n=null,SH={
  9:[[0,[0,2,0,1,0,2]],[1,[n,0,-1,0,0,0]],[0,[0,n,0,1,0,2]]],
  maj9:[[0,[0,n,1,1,0,2]],[1,[n,0,2,1,0,0]]],
  m9:[[0,[0,2,0,0,0,2]],[1,[n,0,-2,0,0,0]]],
- 13:[[0,[0,2,0,1,2,0]],[0,[0,n,0,1,2,n]],[1,[n,0,-1,0,0,2]]]};
+ 13:[[0,[0,2,0,1,2,0]],[0,[0,n,0,1,2,n]],[1,[n,0,-1,0,0,2]]],
+ dim:[[1,[n,0,1,2,1,n]],[0,[0,1,2,0,n,n]],[2,[n,n,0,1,3,1]]],
+ 'm7♭5':[[1,[n,0,1,0,1,n]],[0,[0,n,0,0,-1,n]],[2,[n,n,0,1,1,1]]]};
 const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11},OPS=[4,9,2];
 const fmt=a=>a.map(v=>v===n?'x':v).join(',');
 function voicings(name){
@@ -317,6 +376,7 @@ S.solo=Object.assign({root:9,mode:'minor',style:'blues',bpm:90,guide:'pent'},S.s
 S.fk=Object.assign({keys:['0M','7M','2M','9M','4M','5M','9m','4m','2m','11m'],styles:['blues','slow12','rock','punk','motown','ballad','waltz','funk','afro','latin','country','jazz','bossa','reggae','lofi','drone'],best:0,v2:1,v3:1},S.fk||{});
 if(!S.fk.v2){S.fk.styles=[...new Set(S.fk.styles.concat(['bossa','reggae','lofi']))];S.fk.v2=1}
 if(!S.fk.v3){S.fk.styles=[...new Set(S.fk.styles.concat(['slow12','punk','motown','waltz','afro','latin','country']))];S.fk.v3=1}
+S.kc=Object.assign({root:0,mode:'major',sev:0,prog:0,how:'strum',style:'rock',bpm:80,sel:0},S.kc||{});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const clampBpm=v=>Math.max(30,Math.min(200,Math.round(v)));
@@ -354,11 +414,12 @@ const label=f=>{const v=f.filter(x=>x!==n);return v.includes(0)?'Open position':
 
 /* views */
 function show(v){for(const el of document.querySelectorAll('.view'))el.classList.toggle('on',el.id===v);window.scrollTo(0,0)}
-function route(){if(running)stopPlay();if(typeof btStop==='function')btStop();const v={'#chord-practice':'setup','#solo':'solo','#find-key':'findkey'}[location.hash]||'home';show(v);if(v==='solo')renderSolo();if(v==='findkey')renderFk()}
+function route(){if(running)stopPlay();if(typeof kcStop==='function')kcStop();if(typeof btStop==='function')btStop();const v={'#chord-practice':'setup','#solo':'solo','#find-key':'findkey','#key-chords':'keychords'}[location.hash]||'home';show(v);if(v==='solo')renderSolo();if(v==='findkey')renderFk();if(v==='keychords')renderKc()}
 window.addEventListener('hashchange',route);
 $('openChord').onclick=()=>{location.hash='chord-practice'};
 $('openSolo').onclick=()=>{location.hash='solo'};
 $('openFind').onclick=()=>{location.hash='find-key'};
+$('openKc').onclick=()=>{location.hash='key-chords'};
 document.querySelectorAll('[data-go=home]').forEach(b=>b.onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()});
 
 /* settings UI */
@@ -914,13 +975,13 @@ const SKIN=['snare','ghost','tom','tomlo','rim','rimshot','clap'],KEEPI=/hat|ped
 const BT={on:false,events:[],vAvg:{},tok:0};
 const toneHz=id=>(TONES.find(x=>x.id===id)||TONES[1]).hz;
 const progsOf=(st,mode)=>[].concat(st.prog[mode]);
-function chordsOf(str,root){return str.split(' ').map(t=>{const c=parseRN(t),r=(root+c.off)%12;return Object.assign(c,{r,name:NOTE[r]+c.sfx})})}
+function chordsOf(str,root){if(Array.isArray(str))return str;return str.split(' ').map(t=>{const c=parseRN(t),r=(root+c.off)%12;return Object.assign(c,{r,name:NOTE[r]+c.sfx})})}
 function btStart(cfg){btStop();unlockAudio();const tok=++BT.tok;
  const st=STYLES.find(x=>x.id===cfg.style)||STYLES[0];
  BT.on=true;BT.loading=true;if(cfg.onLoad)cfg.onLoad(true);
  const ready=Promise.all([loadDrums(),...(st.uses||[]).map(loadInst)]);
  Promise.race([ready,new Promise(r=>setTimeout(r,15000))]).then(()=>{if(tok!==BT.tok)return;BT.loading=false;if(cfg.onLoad)cfg.onLoad(false);btRun(cfg,st)})}
-function btRun(cfg,st){const ps=progsOf(st,cfg.mode),others=ps.slice(1);
+function btRun(cfg,st){const ps=cfg.progs||progsOf(st,cfg.mode),others=ps.slice(1);
  /* verse uses the style's main progression (or a random one when shuffling), chorus another */
  const pA=cfg.shuffle?pk(ps):ps[0],rest=ps.filter(p=>p!==pA);
  Object.assign(BT,{on:true,st,root:cfg.root,progs:ps,pA,pB:rest.length?pk(rest):pA,sec:null,bpm:cfg.bpm||st.bpm,bar:0,barAt:now()+.25,onBar:cfg.onBar,events:[],vAvg:{},mix:null,held:{}});
@@ -1044,6 +1105,125 @@ $('findkey').addEventListener('click',e=>{const f=S.fk,k=e.target.closest('[data
 $('fkStart').onclick=()=>{FK.on=true;FK.right=FK.total=FK.streak=0;FK.key=null;$('fkGame').hidden=false;renderFk();fkRound();$('fkGame').scrollIntoView({behavior:'smooth',block:'start'})};
 $('fkNext').onclick=()=>fkRound();
 $('fkStop').onclick=()=>{btStop();$('fkMsg').textContent=FK.answered?$('fkMsg').textContent:'Stopped. Press Next track to hear a new one.'};
+
+/* ---------- Chords in a Key ----------
+   Chords are built by stacking thirds on each note of the scale, and every note is spelled
+   with the right letter for the key (so A major has C♯, F♯, G♯, not D♭ or A♭). */
+const LET='CDEFGAB',LPC=[0,2,4,5,7,9,11],ACC={'-2':'𝄫','-1':'♭',0:'','1':'♯','2':'𝄪'};
+const KTON={major:['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],minor:['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B']};
+const KSC={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10]};
+const KQ={M:[[0,4,7],'',''],m:[[0,3,7],'m','m'],d:[[0,3,6],'°','dim'],7:[[0,4,7,10],'7','7'],M7:[[0,4,7,11],'maj7','maj7'],m7:[[0,3,7,10],'m7','m7'],h7:[[0,3,6,10],'m7♭5','m7♭5']};
+const ROMAN=['I','II','III','IV','V','VI','VII'],TL=['R','3','5','7'],TCL={R:'R',3:'T3',5:'T5',7:'T7'};
+const IVN={3:'minor 3rd',4:'major 3rd',6:'diminished 5th',7:'perfect 5th',10:'minor 7th',11:'major 7th'};
+const ROLE={major:['Home. Songs usually start and end here','Leads nicely to V','Soft stand-in for I','Moves away from home','Tension that pulls back to I','The relative minor key','Unstable, pulls hard to I'],
+ minor:['Home. Songs usually start and end here','Leads to V or v','The relative major key','Moves away from home','Gentle pull home (a major V pulls harder)','Lifts the mood, sounds epic','Leads back to i or III']};
+const spellN=(L,pc)=>{let a=((pc-LPC[L%7])%12+12)%12;if(a>6)a-=12;return LET[L%7]+ACC[a]};
+function kcKey(){const k=S.kc,t=KTON[k.mode][k.root];return {r:k.root,m:k.mode,L:LET.indexOf(t[0]),sc:KSC[k.mode],name:t+(k.mode==='minor'?' minor':' major')}}
+/* quality of the chord stacked in thirds on degree d */
+function diaQ(key,d,sev){const sc=key.sc,st=[0,2,4,6].map(j=>(sc[(d+j)%7]-sc[d]+12)%12),t3=st[1],t5=st[2],t7=st[3];
+ if(!sev)return t5===6?'d':t3===4?'M':'m';
+ return t5===6?'h7':t3===4?(t7===11?'M7':'7'):'m7'}
+/* token: degree 1-7, optional ♭ ("b7"), optional quality (":7", ":m7", ":M" …) */
+function kcChord(key,tok,sev){const m=tok.match(/^(b?)([1-7])(?::(\w+))?$/),fl=m[1]?1:0,d=+m[2]-1,q=m[3]||diaQ(key,d,sev);
+ const [iv,sfx,canon]=KQ[q],r=(key.r+key.sc[d]-fl+12)%12,L=key.L+d,root=spellN(L,r);
+ const tones=iv.map((x,j)=>({l:TL[j],n:spellN(L+2*j,(r+x)%12),iv:x}));
+ const up=iv[1]===4,rn=(fl?'♭':'')+(up?ROMAN[d]:ROMAN[d].toLowerCase())+(q==='d'?'°':q==='h7'?'ø7':iv.length>3?(q==='M7'?'maj7':'7'):'');
+ return {d,r,iv,sfx,name:root+sfx,rn,tones,canon:NOTE[r]+canon}}
+const tonesHtml=c=>c.tones.map(t=>`<i class="tn ${TCL[t.l]}"><small>${t.l}</small>${t.n}</i>`).join('');
+function kcVoicings(c){try{return voicings(c.canon)}catch(e){return []}}
+/* chord chart with each dot coloured and labelled by its role in the chord */
+function toneChart(f,c){const pcs=c.iv.map(x=>(c.r+x)%12),pos=f.filter(x=>x!==n&&x>0),mx=Math.max(0,...pos),mn=pos.length?Math.min(...pos):1,base=mx>5?mn:1;
+ const col={R:'#e5483a',3:'#c9a36a',5:'#5b93b5',7:'#8e6bb8'},ink={R:'#fff',3:'#24150f',5:'#fff',7:'#fff'};let s=chart(f,true);
+ f.forEach((v,i)=>{if(v===n)return;const j=pcs.indexOf((OPENM[i]+v)%12);if(j<0)return;const l=TL[j],x=22+i*16,y=v===0?16:30+(v-base+.5)*22;
+  s+=`<circle cx="${x}" cy="${y}" r="${v===0?6.5:7.5}" fill="${col[l]}"/><text x="${x}" y="${y+3.4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${ink[l]}">${l}</text>`});
+ return s}
+const KPROG={major:[
+ ['Three-chord classic','1 4 5 1','Folk, rock and country. The three most used chords in any key.'],
+ ['Pop anthem','1 5 6 4','The loop behind hundreds of hits.'],
+ ['Pop, minor start','6 4 1 5','Same four chords, starting on the minor one for a moodier feel.'],
+ ['50s doo-wop','1 6 4 5','Classic ballad loop.'],
+ ['Jazz ii–V–I','2:m7 5:7 1:M7 1:M7','The most important move in jazz.'],
+ ['Turnaround','1 6 2 5','Ends on V so it pulls back to the start.'],
+ ['Canon','1 5 6 3 4 1 4 5','A walking-down bass line, reused everywhere.'],
+ ['Rock with ♭VII','1 b7 4 1','Borrows ♭VII from outside the key for a classic rock sound.'],
+ ['12-bar blues','1:7 1:7 1:7 1:7 4:7 4:7 1:7 1:7 5:7 4:7 1:7 5:7','The backbone of blues and rock and roll. One chord per bar, all dominant 7ths.']],
+ minor:[
+ ['Minor three-chord','1 4 5:7 1','i–iv–V7. The major V7 (from harmonic minor) pulls home harder than v.'],
+ ['Epic minor','1 6 3 7','Big, cinematic loop.'],
+ ['Rock minor','1 7 6 7','Riff-friendly rock progression.'],
+ ['Andalusian cadence','1 7 6 5:M','Steps down to a major V. Flamenco and surf rock.'],
+ ['Sad ballad','1 6 4 5:M','Minor ballad that lifts on the major V.'],
+ ['Minor ii–V–i','2:h7 5:7 1:m7 1:m7','The jazz cadence in a minor key.'],
+ ['Minor blues','1:m7 1:m7 1:m7 1:m7 4:m7 4:m7 1:m7 1:m7 6:7 5:7 1:m7 5:7','12-bar blues in minor, one chord per bar.']]};
+const KC={on:false,tok:0,events:[],chords:[],cur:-1};
+const kcProgs=()=>KPROG[S.kc.mode];
+function kcProgChords(){const key=kcKey(),p=kcProgs()[Math.min(S.kc.prog,kcProgs().length-1)];return p[1].split(' ').map(t=>kcChord(key,t,!!S.kc.sev))}
+function kcHear(c){unlockAudio();const f=kcVoicings(c)[0];if(!f)return;
+ Promise.race([loadInst(S.inst),new Promise(r=>setTimeout(r,5000))]).then(()=>ac&&ac.state!=='running'?ac.resume():0).then(()=>strum(now()+.05,f,true)).catch(()=>{});
+ clearTimeout(prevTimer);prevTimer=setTimeout(()=>{if(!KC.on&&!BT.on&&!running)try{keep&&keep.pause()}catch(e){}},3000)}
+function renderKcDetail(c,key){const vs=kcVoicings(c);
+ $('kcDetail').innerHTML=`<div class="state">${c.rn} in ${key.name}</div><div class="big name" style="font-size:clamp(56px,12vw,96px)">${c.name}</div>
+ <p class="scale" style="margin-top:4px">${ROLE[key.m][c.d]||''}</p>
+ <div class="trows">${c.tones.map(t=>`<i class="tn ${TCL[t.l]}">${t.l}</i><b>${t.n}</b><span>${t.l==='R'?'root':IVN[t.iv]+' above '+c.tones[0].n}</span>`).join('')}</div>
+ <div class="charts">${vs.map(f=>`<div class="dia on"><svg viewBox="0 0 110 150" aria-hidden="true">${toneChart(f,c)}</svg><span>${label(f)}</span></div>`).join('')}</div>
+ <p class="scale" style="font-size:14px">Each dot shows whether that string plays the root (R), 3rd, 5th${c.iv.length>3?' or 7th':''}. Tap a chord card to hear it again.</p>`}
+function renderKc(){const k=S.kc,key=kcKey(),sev=!!k.sev;
+ $('kcRoots').innerHTML=KTON[k.mode].map((t,i)=>`<button data-kroot="${i}" aria-pressed="${k.root===i}">${t}${k.mode==='minor'?'m':''}</button>`).join('');
+ document.querySelectorAll('[data-kmode]').forEach(b=>b.setAttribute('aria-pressed',k.mode===b.dataset.kmode));
+ document.querySelectorAll('[data-ksev]').forEach(b=>b.setAttribute('aria-pressed',String(k.sev)===b.dataset.ksev));
+ const scale=key.sc.map((x,d)=>spellN(key.L+d,(key.r+x)%12));
+ $('kcScale').innerHTML='';$('kcScale').append(`${key.name} scale: `,Object.assign(document.createElement('b'),{textContent:scale.join('  ')}));
+ $('kcTitle').textContent=`${sev?'7th chords':'Chords'} in ${key.name}`;
+ const dia=[0,1,2,3,4,5,6].map(d=>kcChord(key,String(d+1),sev));
+ $('kcGrid').innerHTML=dia.map((c,d)=>`<button class="kc" data-kc="${d}" aria-pressed="${k.sel===d}"><span class="rn">${c.rn}</span><span class="cn">${c.name}</span><span class="tones">${tonesHtml(c)}</span></button>`).join('');
+ $('kcNote').textContent=k.mode==='major'?'Major keys always follow the pattern major, minor, minor, major, major, minor, diminished.'
+  :'Minor keys follow the pattern minor, diminished, major, minor, minor, major, major. Many songs swap v for a major V or V7 (from the harmonic minor scale) because it pulls home harder; some progressions below do that.';
+ renderKcDetail(dia[Math.min(k.sel,6)],key);
+ const ps=kcProgs();if(k.prog>=ps.length)k.prog=0;
+ $('kcProgs').innerHTML=ps.map((p,i)=>{const cs=p[1].split(' ').map(t=>kcChord(key,t,sev));
+  return `<button class="pc" data-kprog="${i}" aria-pressed="${k.prog===i}"><b>${p[0]}</b><span class="rns">${cs.map(c=>c.rn).join(' – ')}</span><span class="chs">${cs.map(c=>c.name).join(' – ')}</span><span class="why">${p[2]}</span></button>`}).join('');
+ document.querySelectorAll('[data-khow]').forEach(b=>b.setAttribute('aria-pressed',k.how===b.dataset.khow));
+ $('kcInstBox').hidden=k.how!=='strum';$('kcStyleBox').hidden=k.how!=='band';
+ $('kcInst').innerHTML=INST.map(t=>`<button class="chip" data-kinst="${t.id}" aria-pressed="${S.inst===t.id}">${t.name}<small>${t.d}</small></button>`).join('');
+ $('kcStyles').innerHTML=STYLES.map(t=>`<button class="chip" data-kstyle="${t.id}" aria-pressed="${k.style===t.id}">${t.name}<small>${t.mood}</small></button>`).join('');
+ $('kcBpm').value=k.bpm;$('kcBpmOut').textContent=k.bpm;
+ KC.chords=kcProgChords();
+ $('kcPName').textContent=`${ps[k.prog][0]} in ${key.name}`;
+ $('kcPRn').innerHTML=KC.chords.map(c=>`<span>${c.rn}<br>${c.name}</span>`).join('');
+ kcShow(KC.on||BT.on?KC.cur:-1);
+ $('kcPlay').textContent=KC.on||BT.on?'Stop':'Play progression';
+ $('kcPHint').textContent=k.how==='band'?'The band plays one chord per bar and loops the progression.':'One chord per bar, strummed on every beat, looping.'}
+function kcShow(i){const c=KC.chords[i<0?0:i];if(!c)return;KC.cur=i;
+ $('kcPChord').textContent=c.name;$('kcPTones').innerHTML=tonesHtml(c);
+ [...$('kcPRn').children].forEach((x,j)=>x.classList.toggle('on',j===i))}
+function kcBeat(b){$('kcBeats').innerHTML=b<0?'':[0,1,2,3].map(j=>`<i class="${j===b?'on':''}"></i>`).join('')}
+function kcStart(){const k=S.kc;kcStop();btStop();const tok=++KC.tok;
+ if(k.how==='band'){const L=KC.chords.length;
+  renderKc();KC.cur=0;
+  btStart({root:k.root,mode:k.mode,style:k.style,bpm:k.bpm,progs:[KC.chords],onLoad:l=>{if(l&&tok===KC.tok)$('kcPChord').textContent='Loading…'},onBar:(i,ch,prog)=>{if(tok===KC.tok)kcShow(KC.chords.indexOf(ch))}});
+  $('kcPlay').textContent='Stop';return}
+ unlockAudio();KC.on=true;KC.cur=0;$('kcPChord').textContent='Loading…';renderKc();$('kcPChord').textContent='Loading…';
+ Promise.race([loadInst(S.inst),new Promise(r=>setTimeout(r,6000))]).then(()=>{if(tok!==KC.tok)return;
+  KC.beat=0;KC.at=now()+.2;KC.events=[];KC.timer=setInterval(kcSched,25);kcSched();KC.raf=requestAnimationFrame(kcFrame)})}
+function kcSched(){if(!ac||ac.state!=='running'){if(ac)ac.resume().catch(()=>{});return}
+ if(KC.at<now())KC.at=now()+.05;
+ while(KC.at<now()+.12){const L=KC.chords.length,ci=Math.floor(KC.beat/4)%L,b=KC.beat%4,f=kcVoicings(KC.chords[ci])[0];
+  if(f)strum(KC.at,f,b===0);KC.events.push({t:KC.at,ci,b});KC.beat++;KC.at+=60/S.kc.bpm}}
+function kcFrame(){const t=now();
+ while(KC.events.length&&KC.events[0].t<=t){const e=KC.events.shift();if(e.b===0||KC.cur!==e.ci)kcShow(e.ci);kcBeat(e.b)}
+ if(KC.on)KC.raf=requestAnimationFrame(kcFrame)}
+function kcStop(){KC.tok++;if(KC.on){KC.on=false;clearInterval(KC.timer);cancelAnimationFrame(KC.raf);KC.events=[];
+ if(strumBus&&ac){try{strumBus.gain.setTargetAtTime(0,ac.currentTime,.05)}catch(e){}}try{keep&&keep.pause()}catch(e){}}
+ if($('kcBeats'))kcBeat(-1)}
+$('keychords').addEventListener('click',e=>{const k=S.kc,t=e.target;
+ if(t.closest('#kcPlay')){if(KC.on||BT.on){kcStop();btStop();renderKc()}else kcStart();return}
+ const ch=t.closest('[data-kc]');if(ch){k.sel=+ch.dataset.kc;save();renderKc();kcHear(kcChord(kcKey(),String(k.sel+1),!!k.sev));return}
+ const r=t.closest('[data-kroot]'),m=t.closest('[data-kmode]'),sv=t.closest('[data-ksev]'),p=t.closest('[data-kprog]'),h=t.closest('[data-khow]'),ins=t.closest('[data-kinst]'),st=t.closest('[data-kstyle]');
+ if(r)k.root=+r.dataset.kroot;else if(m){k.mode=m.dataset.kmode;k.prog=0}else if(sv)k.sev=+sv.dataset.ksev;else if(p)k.prog=+p.dataset.kprog;
+ else if(h)k.how=h.dataset.khow;else if(st){k.style=st.dataset.kstyle;k.bpm=STYLES.find(x=>x.id===k.style).bpm}
+ else if(ins){S.inst=ins.dataset.kinst;save();renderKc();if(!KC.on)preview();return}else return;
+ save();const was=KC.on||BT.on;if(was){kcStop();btStop()}renderKc();if(was)kcStart()});
+$('kcBpm').oninput=e=>{S.kc.bpm=+e.target.value;$('kcBpmOut').textContent=S.kc.bpm;save();if(BT.on)BT.bpm=S.kc.bpm};
 
 /* fret press: remember where the finger landed; screens that redraw their chips get the flood replayed on the new chip */
 let tap=null;
